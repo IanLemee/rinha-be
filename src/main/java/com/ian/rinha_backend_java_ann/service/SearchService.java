@@ -27,50 +27,58 @@ public class SearchService {
 
     public FraudScoreResponse teste(TransactionPayload payload) {
         double[] vector = vectorService.createVector(payload);
-        PriorityQueue<ReferenceScore> mxHeap = new PriorityQueue<>(Collections.reverseOrder());
         ReferenceData data = DataInitializer.data;
-        for (int i = 0; i < SIZE; i++) {
+        int totalVectors = data.getLabels().length;
+
+        float[] q = new float[14];
+        for (int i = 0; i < 14; i++) {
+            q[i] = (float) vector[i];
+        }
+
+        float[] bestDistances = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+        boolean[] bestLabels = new boolean[5];
+
+        for (int i = 0; i < totalVectors; i++) {
             float res = 0;
             int offset = i * 14;
-            
-            float d0 = (float) (vector[0] - (data.getShorts()[offset] * 1_000));
-            res += d0 * d0;
-            float d1 = (float) (vector[1] - (data.getShorts()[offset + 1] * 1_000));
-            res += d1 * d1;
-            float d2 = (float) (vector[2] - (data.getShorts()[offset + 2] * 1_000));
-            res += d2 * d2;
-            float d3 = (float) (vector[3] - (data.getShorts()[offset + 3] * 1_000));
-            res += d3 * d3;
-            float d4 = (float) (vector[4] - (data.getShorts()[offset + 4] * 1_000));
-            res += d4 * d4;
-            float d5 = (float) (vector[5] - (data.getShorts()[offset + 5] * 1_000));
-            res += d5 * d5;
-            float d6 = (float) (vector[6] - (data.getShorts()[offset + 6] * 1_000));
-            res += d6 * d6;
-            float d7 = (float) (vector[7] - (data.getShorts()[offset + 7] * 1_000));
-            res += d7 * d7;
-            float d8 = (float) (vector[8] - (data.getShorts()[offset + 8] * 1_000));
-            res += d8 * d8;
-            float d9 = (float) (vector[9] - (data.getShorts()[offset + 9] * 1_000));
-            res += d9 * d9;
-            float d10 = (float) (vector[10] - (data.getShorts()[offset + 10] * 1_000));
-            res += d10 * d10;
-            float d11 = (float) (vector[11] - (data.getShorts()[offset + 11] * 1_000));
-            res += d11 * d11;
-            float d12 = (float) (vector[12] - (data.getShorts()[offset + 12] * 1_000));
-            res += d12 * d12;
-            float d13 = (float) (vector[13] - (data.getShorts()[offset + 13] * 1_000));
-            res += d13 * d13;
 
-            mxHeap.add(new ReferenceScore(data.getLabels()[i], res));
-            if (mxHeap.size() > 5) {
-                mxHeap.poll();
+            float d0 = q[0] - data.getShorts()[offset]; res += d0 * d0;
+            float d1 = q[1] - data.getShorts()[offset + 1]; res += d1 * d1;
+            float d2 = q[2] - data.getShorts()[offset + 2]; res += d2 * d2;
+            float d3 = q[3] - data.getShorts()[offset + 3]; res += d3 * d3;
+            float d4 = q[4] - data.getShorts()[offset + 4]; res += d4 * d4;
+            float d5 = q[5] - data.getShorts()[offset + 5]; res += d5 * d5;
+            float d6 = q[6] - data.getShorts()[offset + 6]; res += d6 * d6;
+            float d7 = q[7] - data.getShorts()[offset + 7]; res += d7 * d7;
+            float d8 = q[8] - data.getShorts()[offset + 8]; res += d8 * d8;
+            float d9 = q[9] - data.getShorts()[offset + 9]; res += d9 * d9;
+            float d10 = q[10] - data.getShorts()[offset + 10]; res += d10 * d10;
+            float d11 = q[11] - data.getShorts()[offset + 11]; res += d11 * d11;
+            float d12 = q[12] - data.getShorts()[offset + 12]; res += d12 * d12;
+            float d13 = q[13] - data.getShorts()[offset + 13]; res += d13 * d13;
+
+            if (res < bestDistances[4]) {
+                int insertPos = 4;
+
+                while (insertPos > 0 && res < bestDistances[insertPos - 1]) {
+                    insertPos--;
+                }
+
+                for (int j = 4; j > insertPos; j--) {
+                    bestDistances[j] = bestDistances[j - 1];
+                    bestLabels[j] = bestLabels[j - 1];
+                }
+
+                bestDistances[insertPos] = res;
+                bestLabels[insertPos] = data.getLabels()[i];
             }
         }
 
         int count = 0;
-        while(!mxHeap.isEmpty()) {
-            if (mxHeap.poll().isFraud()) count++;
+        for (int i = 0; i < 5; i++) {
+            if (bestLabels[i]) {
+                count++;
+            }
         }
 
         double score = count / 5.0;
